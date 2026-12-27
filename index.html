@@ -2292,6 +2292,49 @@ html[data-playmat="ott"] .pm-half { border-color: rgba(244,114,182,.7); box-shad
   .shop-page .playmat-desc { font-size: 0.7rem; }
 }
 
+/* Portrait Card Details drawer + rival card counts */
+.rival-counts {
+  position: absolute; top: 68px; left: 8px; z-index: 21;
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(8, 14, 32, 0.92); color: #f8fafc;
+  border: 1px solid rgba(251, 113, 133, 0.75); border-radius: 8px;
+  padding: 2px 8px; font-size: 0.72rem; font-weight: 800; white-space: nowrap;
+}
+.rival-counts strong { color: #fde68a; }
+#btn-card-info { display: none; }
+.card-info-backdrop {
+  position: absolute; inset: 0; z-index: 55;
+  background: rgba(2, 6, 16, 0.45);
+}
+.card-info-drawer {
+  position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 56;
+  max-height: min(72vh, 640px);
+  background: rgba(7, 12, 24, 0.98); border: 1px solid var(--gold); border-radius: 14px;
+  padding: 10px; display: flex; flex-direction: column; gap: 8px;
+  box-shadow: 0 -12px 36px rgba(0,0,0,0.65);
+  overflow: hidden;
+}
+.card-info-drawer .ci-body { overflow-y: auto; min-height: 0; }
+.card-info-drawer .insp-art.insp-real img, .card-info-drawer .insp-art img { max-height: 220px; }
+.ci-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; flex: 0 0 auto; }
+.ci-chip {
+  flex: 0 0 auto; max-width: 140px; text-align: left;
+  background: #0f1b33; color: #e2e8f0; border: 1px solid rgba(148,163,184,0.45);
+  border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: 700;
+}
+.ci-chip small { display: block; color: #93c5fd; font-weight: 600; font-size: 9px; }
+.ci-chip.on { border-color: #fbbf24; box-shadow: 0 0 0 1px #fbbf24; }
+@media (max-width: 880px), (orientation: portrait) {
+  #btn-card-info { display: inline-flex; align-items: center; }
+  .rival-counts { top: 68px; left: 8px; }
+}
+
+/* rg-swap-touch */
+.magic-circle[data-side="player"][data-slot="fl"],
+.magic-circle[data-side="player"][data-slot="fr"],
+.magic-circle[data-side="player"][data-slot="bl"],
+.magic-circle[data-side="player"][data-slot="br"] { touch-action: none; }
+
 </style>
 </head>
 <body>
@@ -6309,6 +6352,10 @@ window.VG_DEFAULT_SETS = [
         }
         return;
       }
+      if (llewSuperiorRideReady(p) && ((cardNameOf(u.card) === "Future Knight, Llew" && action.slot !== "vg") || cardNameOf(u.card) === "Barcgal")) {
+        resolveLlewSuperiorRide(state, p);
+        return;
+      }
       if (id === "BT01/003" && action.slot !== "vg" && !u.rest) {
         const openSlot = pickEmptyRCSlot(p, false);
         const lIdx = p.deck.findIndex(c => (cardDef(c.id).name === "Future Knight, Llew" || cardDef(c.id).name === "Flogal"));
@@ -6982,6 +7029,48 @@ window.VG_DEFAULT_SETS = [
     return null;
   }
 
+
+  function cardNameOf(card) { return card ? cardDef(card.id).name : ""; }
+  function findFieldSlotsByName(p, name, rcOnly) {
+    const slots = rcOnly ? RC_SLOTS : ALL_SLOTS;
+    return slots.filter(sl => p.circles[sl] && cardNameOf(p.circles[sl].card) === name);
+  }
+  function llewSuperiorRideReady(p) {
+    if (!p || faceUpDamageCount(p) < 1) return false;
+    if (!p.deck.some(c => cardNameOf(c) === "Blaster Blade")) return false;
+    const llew = findFieldSlotsByName(p, "Future Knight, Llew", true);
+    const barc = findFieldSlotsByName(p, "Barcgal", false);
+    const flog = findFieldSlotsByName(p, "Flogal", false);
+    return llew.length > 0 && barc.length > 0 && flog.length > 0;
+  }
+  function resolveLlewSuperiorRide(state, p) {
+    if (!llewSuperiorRideReady(p)) return false;
+    if (!payCounterBlast(p, 1)) return false;
+    const picks = [
+      findFieldSlotsByName(p, "Future Knight, Llew", true)[0],
+      findFieldSlotsByName(p, "Barcgal", false)[0],
+      findFieldSlotsByName(p, "Flogal", false)[0]
+    ];
+    const used = new Set();
+    for (const sl of picks) {
+      if (!sl || used.has(sl) || !p.circles[sl]) continue;
+      used.add(sl);
+      p.soul.push(p.circles[sl].card);
+      p.circles[sl] = null;
+    }
+    const bbIdx = p.deck.findIndex(c => cardNameOf(c) === "Blaster Blade");
+    if (bbIdx < 0) return false;
+    const bb = p.deck.splice(bbIdx, 1)[0];
+    if (p.circles.vg) p.soul.push(p.circles.vg.card);
+    p.circles.vg = makeUnit(bb);
+    shuffle(p.deck);
+    addLog(state, p.name + " pays CB(1): Llew, Barcgal and Flogal go to soul, and Blaster Blade is ridden!");
+    if (window.VG_SFX) window.VG_SFX.ride();
+    voiceEvent(state, state.active, "ride", cardNameOf(bb));
+    checkOnPlaceSkill(state, state.active, "vg", p.circles.vg);
+    return true;
+  }
+
   function canActCircle(state, pIdx, slot) {
     const p = state.players[pIdx];
     const opp = state.players[1 - pIdx];
@@ -6994,6 +7083,7 @@ window.VG_DEFAULT_SETS = [
     if ((id === "TD02/001" || id === "BT01/004") && !u.overlordStand && cb >= 3) return "ACT CB3";
     if (id === "BT01/001" && cb >= 3 && pickEmptyRCSlot(p, true) && p.deck.some(c => cardDef(c.id).clan === "Royal Paladin" && cardDef(c.id).grade <= 2)) return "ACT CB3";
     if (id === "BT02/030" && slot !== "vg" && vgClan === "Royal Paladin" && cb >= 1 && p.deck.some(c => c.id === "BT02/004")) return "ACT CB1";
+    if (llewSuperiorRideReady(p) && ((cardNameOf(u.card) === "Future Knight, Llew" && slot !== "vg") || cardNameOf(u.card) === "Barcgal")) return "ACT: Ride Blaster Blade";
     if (id === "BT01/003" && slot !== "vg" && !u.rest && pickEmptyRCSlot(p, false) && p.deck.some(c => (cardDef(c.id).name === "Future Knight, Llew" || cardDef(c.id).name === "Flogal"))) return "ACT Rest";
     if (id === "BT02/059" && slot !== "vg" && ALL_SLOTS.some(s => s !== slot && p.circles[s] && cardDef(p.circles[s].card.id).clan === "Royal Paladin")) return "ACT Soul";
     if ((id === "BT02/068" || id === "BT02/055") && slot !== "vg") return "ACT Draw";
@@ -7180,7 +7270,7 @@ window.VG_DEFAULT_SETS = [
           '<span>Crit: <strong>' + (typeof effCrit === "number" ? effCrit : def.critical) + '</strong></span>' +
           (def.trigger ? '<span>Trigger: <strong>' + esc(def.trigger) + '</strong></span>' : '') +
         '</div>' +
-        '<div class="insp-effect">' + (def.effect ? esc(def.effect) : '<em>Vanilla unit (no skill text).</em>') + '</div>' +
+        '<div class="insp-effect">' + (def.effect ? esc(String(def.effect).replace(/\s*\|(?:krstatus|thstatus)\s*=\s*\S+/g, "").trim()) : '<em>Vanilla unit (no skill text).</em>') + '</div>' +
       '</div>'
     );
   }
@@ -7328,6 +7418,7 @@ window.VG_DEFAULT_SETS = [
   let lastMatchReward = null;
   let passPlayCurtainFor = null;
   let logOpen = false;
+  let cardInfoOpen = false;
   let netStatus = "Idle — Host or Join a room below.";
   let hostOfferCode = "";
   let joinAnswerCode = "";
@@ -8404,8 +8495,7 @@ window.VG_DEFAULT_SETS = [
       else if (game.phase === "main") {
         label = "Phase Change"; attr = 'id="btn-to-battle"';
         sub = game.turnNumber === 1 ? "Main → End Turn" : "Main → Battle";
-        extra = '<button class="phase-swap" data-swap-col="left" title="Swap left column">⇅L</button>' +
-                '<button class="phase-swap" data-swap-col="right" title="Swap right column">⇅R</button>';
+        extra = '';
       }
       else if (game.phase === "battle") { label = "Phase Change"; attr = 'id="btn-end-turn"'; sub = "Battle → End Turn"; }
     }
@@ -8568,6 +8658,50 @@ window.VG_DEFAULT_SETS = [
     // Printed playmat: Deck on the player's own RIGHT; Soul sits under the Vanguard (small pile beside the VC).
     return '<div class="pm-zone z-deck' + (isCpu ? ' cpu-side' : '') + '">' + deckBox + '</div>' +
       '<div class="pm-zone z-soul' + (isCpu ? ' cpu-side' : '') + '">' + soulBox + '</div>';
+  }
+
+
+  function visibleInspectCards() {
+    if (!game) return [];
+    const viewIdx = getViewPlayerIdx();
+    const me = game.players[viewIdx];
+    const opp = game.players[1 - viewIdx];
+    const out = [];
+    const add = (card, where) => {
+      if (!card || !card.id) return;
+      if (out.some(x => x.id === card.id && x.where === where)) return;
+      out.push({ id: card.id, where });
+    };
+    (me.hand || []).forEach(c => add(c, "Hand"));
+    ALL_FIELD(me).forEach(u => add(u.card, "Your field"));
+    ALL_FIELD(opp).forEach(u => add(u.card, "Rival field"));
+    (me.damage || []).forEach(d => add(d.card || d, "Damage"));
+    (opp.damage || []).forEach(d => add(d.card || d, "Rival damage"));
+    if (me.drop && me.drop.length) add(me.drop[me.drop.length - 1], "Drop");
+    if (opp.drop && opp.drop.length) add(opp.drop[opp.drop.length - 1], "Rival drop");
+    (me.soul || []).forEach(c => add(c, "Soul"));
+    (opp.soul || []).forEach(c => add(c, "Rival soul"));
+    return out;
+  }
+  function ALL_FIELD(p) {
+    return ["vg","fl","fr","bl","bc","br"].map(sl => p.circles && p.circles[sl]).filter(Boolean);
+  }
+  function renderPortraitCardInfo() {
+    const choices = visibleInspectCards();
+    if ((!inspectedCard || !inspectedCard.id) && choices[0]) inspectedCard = { id: choices[0].id };
+    const chips = choices.map(c => {
+      const def = window.VG_CARDS[c.id];
+      const on = inspectedCard && inspectedCard.id === c.id;
+      return '<button type="button" class="ci-chip' + (on ? ' on' : '') + '" data-inspect-card="' + esc(c.id) + '">' + esc(def ? def.name : c.id) + '<small>' + esc(c.where) + '</small></button>';
+    }).join("");
+    return (
+      '<div class="card-info-backdrop" id="card-info-backdrop"></div>' +
+      '<aside class="card-info-drawer" id="card-info-drawer" role="dialog" aria-label="Card Details">' +
+        '<div class="info-head"><strong>Card Details</strong><button class="hud-mini" id="btn-close-card-info" type="button">× Close</button></div>' +
+        '<div class="ci-chips">' + (chips || '<span class="muted">No visible cards yet.</span>') + '</div>' +
+        '<div class="ci-body">' + renderCardInspector(inspectedCard && inspectedCard.id, inspectedCard && inspectedCard.pow, inspectedCard && inspectedCard.crit) + '</div>' +
+      '</aside>'
+    );
   }
 
   function renderBattle() {
@@ -8737,12 +8871,19 @@ window.VG_DEFAULT_SETS = [
           '<div class="phase-chevron"><span class="turn-num">' + game.turnNumber + '</span><span class="phase-txt">' + esc(phaseText) + '</span></div>' +
           '<button class="hud-mini" id="btn-quit-battle" title="Quit">✕ Quit</button>' +
           '<button class="hud-mini" id="btn-toggle-log" title="Card info &amp; battle log">📜 Info</button>' +
+          '<button class="hud-mini" id="btn-card-info" title="Card Details">ⓘ Card Info</button>' +
         '</div>' +
         '<div class="hud-corner hud-tr">' +
           statusStrip(opp, oppGrade, "opp-status") +
           fgHudPortrait(game.fighters ? game.fighters[oppIdx] : null, viewIdx === 0 ? "hf-cpu" : "hf-p1", renderPortrait(oppMeta, false, "hud-portrait")) +
         '</div>' +
-        (revealHtml ? '<div class="hud-reveal">' + revealHtml + '</div>' : '') +
+                  '<div class="rival-counts" id="rival-counts" aria-label="Rival card counts">' +
+            '<span>Hand: <strong>' + opp.hand.length + '</strong></span>' +
+            '<span>Deck: <strong>' + opp.deck.length + '</strong></span>' +
+            '<span>Drop: <strong>' + opp.drop.length + '</strong></span>' +
+            '<span>Soul: <strong>' + opp.soul.length + '</strong></span>' +
+          '</div>' +
+(revealHtml ? '<div class="hud-reveal">' + revealHtml + '</div>' : '') +
         '<div class="hud-corner hud-bl">' +
           fgHudPortrait(game.fighters ? game.fighters[viewIdx] : null, viewIdx === 0 ? "hf-p1" : "hf-cpu", renderPortrait({ name: me.name, accent: "#2563eb" }, false, "hud-portrait")) +
           statusStrip(me, myGrade, "my-status") +
@@ -8753,6 +8894,8 @@ window.VG_DEFAULT_SETS = [
 
         // Player hand along the bottom edge
         '<div class="hand-tray bottom-hand">' + handHtml + '</div>' +
+
+        (cardInfoOpen ? renderPortraitCardInfo() : '') +
 
         // Info overlay (inspector + log), hidden until Info is pressed
         (logOpen
@@ -9068,9 +9211,23 @@ window.VG_DEFAULT_SETS = [
     else if (e.key === "PageUp") fgPage(-1);
   });
 
+
+  document.addEventListener("click", (e) => {
+    if (screen !== "battle" || !cardInfoOpen || !e.target.closest) return;
+    if (e.target.closest("#card-info-drawer") || e.target.closest("#btn-card-info") || e.target.closest("#card-info-backdrop")) return;
+    const cardEl = e.target.closest("[data-card-id]");
+    if (!cardEl) return;
+    const id = cardEl.getAttribute("data-card-id");
+    if (!id) return;
+    inspectedCard = { id };
+    e.preventDefault();
+    e.stopPropagation();
+    render();
+  }, true);
+
   document.addEventListener("click", async (e) => {
     const t = e.target;
-    const btn = t.closest("[data-nav],[data-mission-set],[data-fight-opp],[data-online-tab],[data-gallery-tab],[data-inspect-trophy],[data-buy-playmat],[data-equip-playmat],[data-clear-playmat],[data-buy-sleeve],[data-equip-sleeve],[data-ed-tab],[data-ed-add-opp],[data-ed-del-set],[data-ed-move-set],[data-ed-del-opp],[data-clear-media],[data-ed-del-sleeve],[data-mulligan-uid],[data-ride-uid],[data-select-hand],[data-call-slot],[data-swap-col],[data-act-circle],[data-act-gancelot],[data-pick-atk],[data-pick-def],[data-boost-toggle],[data-skill-yes],[data-guard-uid],[data-intercept-slot],[data-prompt-yes],[data-prompt-pick],[data-prompt-skip],button");
+    const btn = t.closest("[data-nav],[data-mission-set],[data-fight-opp],[data-online-tab],[data-gallery-tab],[data-inspect-trophy],[data-buy-playmat],[data-equip-playmat],[data-clear-playmat],[data-buy-sleeve],[data-equip-sleeve],[data-ed-tab],[data-ed-add-opp],[data-ed-del-set],[data-ed-move-set],[data-ed-del-opp],[data-clear-media],[data-ed-del-sleeve],[data-mulligan-uid],[data-ride-uid],[data-select-hand],[data-call-slot],[data-swap-col],[data-act-circle],[data-act-gancelot],[data-pick-atk],[data-pick-def],[data-boost-toggle],[data-skill-yes],[data-guard-uid],[data-intercept-slot],[data-prompt-yes],[data-prompt-pick],[data-prompt-skip],button,#card-info-backdrop");
     if (!btn) return;
 
     if (screen === "title" && btn.closest && btn.closest("#title-screen")) { startFromTitle(); return; }
@@ -9304,6 +9461,10 @@ window.VG_DEFAULT_SETS = [
     if (btn.id === "btn-quit-battle") { clearAiTimer(); screen = "menu"; game = null; syncBgm(); render(); return; }
     if (btn.id === "btn-toggle-log") { logOpen = !logOpen; render(); return; }
     if (btn.id === "btn-close-info") { logOpen = false; render(); return; }
+    if (btn.id === "btn-card-info") { cardInfoOpen = !cardInfoOpen; render(); return; }
+    if (btn.id === "btn-close-card-info" || btn.id === "card-info-backdrop") { cardInfoOpen = false; render(); return; }
+    const inspectId = btn.getAttribute("data-inspect-card");
+    if (inspectId) { inspectedCard = { id: inspectId }; cardInfoOpen = true; render(); return; }
 
     const mulUid = btn.getAttribute("data-mulligan-uid");
     if (mulUid) { if (mulliganPicked.has(mulUid)) mulliganPicked.delete(mulUid); else mulliganPicked.add(mulUid); render(); return; }
@@ -9841,6 +10002,15 @@ window.VG_DEFAULT_SETS = [
     document.querySelectorAll(".drop-valid, .drop-hover").forEach(el => el.classList.remove("drop-valid", "drop-hover"));
   }
 
+  function swapTargetAt(x, y, pair) {
+    const t = document.querySelector('.magic-circle[data-side="player"][data-slot="' + pair + '"]');
+    if (!t) return null;
+    const r = t.getBoundingClientRect();
+    const pad = 14;
+    if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) return t;
+    return null;
+  }
+
   function dropTargetAt(x, y, ctx) {
     // Geometry-based hit test (robust against overlapping HUD layers on phones).
     const inside = (el, pad) => {
@@ -9864,8 +10034,20 @@ window.VG_DEFAULT_SETS = [
     document.body.classList.remove("is-dragging-card");
   }
 
+  const SWAP_PAIR = { fl: "bl", bl: "fl", fr: "br", br: "fr" };
+  const SWAP_COL = { fl: "left", bl: "left", fr: "right", br: "right" };
+
   document.addEventListener("pointerdown", (e) => {
     if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+    const circle = e.target.closest && e.target.closest('.magic-circle[data-side="player"][data-slot]');
+    if (circle && !e.target.closest(".bottom-hand")) {
+      const slot = circle.getAttribute("data-slot");
+      const ctx = dragContext();
+      if (SWAP_PAIR[slot] && ctx && ctx.mode === "main" && ctx.me.circles[slot]) {
+        dragState = { kind: "swap", slot, pair: SWAP_PAIR[slot], col: SWAP_COL[slot], ctx, startX: e.clientX, startY: e.clientY, dragging: false, ghost: null, pointerId: e.pointerId, legal: true, src: circle };
+        return;
+      }
+    }
     const wrap = e.target.closest && e.target.closest(".bottom-hand .hand-wrap[data-hand-uid]");
     if (!wrap || e.target.closest(".act-pill")) return;
     const ctx = dragContext();
@@ -9891,14 +10073,20 @@ window.VG_DEFAULT_SETS = [
       d.ghost = ghost;
       d.src.classList.add("drag-source");
       document.body.classList.add("is-dragging-card");
-      if (d.legal) dropTargetsFor(d.ctx).forEach(t => t.classList.add("drop-valid"));
+      if (d.kind === "swap") {
+        const t = document.querySelector('.magic-circle[data-side="player"][data-slot="' + d.pair + '"]');
+        if (t) t.classList.add("drop-valid");
+      } else if (d.legal) dropTargetsFor(d.ctx).forEach(t => t.classList.add("drop-valid"));
       try { d.src.setPointerCapture(e.pointerId); } catch (err) {}
     }
     if (e.cancelable) e.preventDefault();
     d.ghost.style.left = e.clientX + "px";
     d.ghost.style.top = e.clientY + "px";
     document.querySelectorAll(".drop-hover").forEach(x => x.classList.remove("drop-hover"));
-    if (d.legal) {
+    if (d.kind === "swap") {
+      const t = swapTargetAt(e.clientX, e.clientY, d.pair);
+      if (t) t.classList.add("drop-hover");
+    } else if (d.legal) {
       const t = dropTargetAt(e.clientX, e.clientY, d.ctx);
       if (t) t.classList.add("drop-hover");
     }
@@ -9910,6 +10098,17 @@ window.VG_DEFAULT_SETS = [
     dragState = null;
     if (!d.dragging) return;
     d.src.classList.remove("drag-source");
+    if (d.kind === "swap") {
+      const target = cancelled ? null : swapTargetAt(e.clientX, e.clientY, d.pair);
+      endDragVisual.call(null);
+      if (d.ghost) d.ghost.remove();
+      suppressClickUntil = Date.now() + 350;
+      if (!target) return;
+      const ctx = dragContext();
+      if (!ctx || ctx.mode !== "main") return;
+      humanDispatch({ type: "swapColumn", col: d.col });
+      return;
+    }
     const target = cancelled ? null : dropTargetAt(e.clientX, e.clientY, d.ctx);
     endDragVisual.call(null);
     if (d.ghost) d.ghost.remove();
