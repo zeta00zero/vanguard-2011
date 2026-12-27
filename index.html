@@ -7308,7 +7308,6 @@ window.VG_DEFAULT_SETS = [
   let galleryTab = "trophies";
   let editorTab = "sets";
   let onlineTab = "p2p";
-  let selectedOppForFree = null;
   let inspectedCard = null;
   let modalHtml = null;
   let toastMsg = "";
@@ -7982,37 +7981,20 @@ window.VG_DEFAULT_SETS = [
     );
   }
 
-  // === 3. FREE PLAY ===
-  function renderFreePlay() {
+  // Free Play skips the old opponent list and opens arcade Character Selection directly.
+  function openFreePlayCharSelect() {
     const store = window.VG_STORE;
-    const opps = allOpponents().filter(o => store.isOpponentUnlocked(o.id));
-    if (!selectedOppForFree || !opps.some(o => o.id === selectedOppForFree)) {
-      selectedOppForFree = opps[0] ? opps[0].id : null;
-    }
-    return (
-      renderTopBar("Free Play") +
-      '<main class="page">' +
-        '<p class="section-sub">Choose any unlocked opponent to duel freely. Matches still award +150 VP (Win) or +50 VP (Loss).</p>' +
-        '<div class="opp-list">' +
-          opps.map(o => {
-            const dk = findDeck(o.deckId);
-            const rec = store.save.defeated[o.id] || { wins: 0, losses: 0 };
-            return (
-              '<div class="opp-card">' +
-                renderPortrait(o, false) +
-                '<div class="opp-info">' +
-                  '<div class="opp-head"><strong>' + esc(o.name) + '</strong><span class="rec-tag">W:' + rec.wins + ' L:' + rec.losses + '</span></div>' +
-                  '<div class="opp-title">' + esc(o.title) + ' • ' + esc(dk.name) + ' (' + esc(o.setName) + ')</div>' +
-                  '<div class="opp-foot"><span>AI Lv.' + (o.aiLevel || 1) + '</span>' +
-                    '<button class="btn btn-primary btn-sm" data-fight-opp="' + esc(o.id) + '" data-fight-mode="free">Start Match</button>' +
-                  '</div>' +
-                '</div>' +
-              '</div>'
-            );
-          }).join("") +
-        '</div>' +
-      '</main>'
-    );
+    openCharSelect("free", { opts: {
+      mode: "free",
+      aiLevel: 2,
+      p0Name: "You",
+      p0Deck: findDeck(store.save.selectedDeck),
+      p0Human: true,
+      p0Sleeve: store.save.selectedSleeve,
+      p1Name: "CPU",
+      p1Human: false,
+      p1Sleeve: "standard"
+    } });
   }
 
   // === 4. ONLINE MODE ===
@@ -8939,7 +8921,7 @@ window.VG_DEFAULT_SETS = [
       menuPortraitActive = false;
     }
     if (screen === "mission") html = renderMission();
-    else if (screen === "free") html = renderFreePlay();
+    else if (screen === "free") { openFreePlayCharSelect(); return; }
     else if (screen === "online") html = renderOnline();
     else if (screen === "gallery") html = renderGallery();
     else if (screen === "shop") html = renderShop();
@@ -9096,6 +9078,13 @@ window.VG_DEFAULT_SETS = [
     if (btn.id === "btn-close-modal" || t.id === "modal-backdrop") { modalHtml = null; render(); return; }
 
     const nav = btn.getAttribute("data-nav");
+    if (nav === "free" && screen !== "charselect") {
+      if (window.VG_SFX) window.VG_SFX.click();
+      clearAiTimer();
+      openFreePlayCharSelect();
+      return;
+    }
+
     if (nav === "online" && screen !== "charselect" && screen !== "online") {
       if (window.VG_SFX) window.VG_SFX.click();
       clearAiTimer();
@@ -9575,7 +9564,7 @@ window.VG_DEFAULT_SETS = [
     cs = {
       mode, payload: payload || {}, p1, cpu, right,
       side: "p1", page: Math.floor(idx / FG_PAGE_SIZE), filter: "all",
-      back: mode === "mission" ? "mission" : (mode === "free" ? "free" : (mode === "online" || mode === "passplay" ? "online" : "menu"))
+      back: mode === "mission" ? "mission" : (mode === "online" || mode === "passplay" ? "online" : "menu")
     };
     fgApplySignatureDeck(p1);
     screen = "charselect";
@@ -9949,6 +9938,10 @@ window.VG_DEFAULT_SETS = [
     render() { render(); },
     get boostArmed() { return boostArmed; },
     navigate(s) {
+      if (s === "free") {
+        openFreePlayCharSelect();
+        return;
+      }
       screen = s; titleLeaving = false;
       if (s === "title") {
         if (introActive) finishIntro("navigate");
