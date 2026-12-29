@@ -2382,6 +2382,15 @@ html[data-playmat="ott"] .pm-half { border-color: rgba(244,114,182,.7); box-shad
 
 .fg-alt-btn { position: absolute; left: 10px; bottom: 10px; z-index: 6; }
 
+/* Phone long-press: prevent native card callouts and text selection. */
+@media (max-width: 920px), (pointer: coarse) {
+  .hand-wrap, .hand-wrap *, .magic-circle [data-card-id], .magic-circle [data-card-id] *, .guardian-oval [data-card-id], .guardian-oval [data-card-id] * {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+}
 </style>
 </head>
 <body>
@@ -2455,10 +2464,12 @@ window.VG_CHAR_VOICES = {"p01":{"select":"data:audio/mpeg;base64,SUQzBAAAAAAAIlR
     "win": "voices/p04_win.mp3"
   },
   "p06": {
-    "standup": "voices/p06_standup.mp3",
-    "ride": "voices/p06_ride.mp3",
-    "win": "voices/p06_win.mp3",
-    "lose": "voices/p06_lose.mp3"
+    "select": "voices/p06_mitsusada_select.mp3",
+    "standup": "voices/p06_mitsusada_standup.mp3",
+    "ride": "voices/p06_mitsusada_ride.mp3",
+    "attack": "voices/p06_mitsusada_attack.mp3",
+    "win": "voices/p06_mitsusada_win.mp3",
+    "lose": "voices/p06_mitsusada_lose.mp3"
   },
   "p07": {
     "standup": "voices/p07_standup.mp3",
@@ -2554,7 +2565,8 @@ window.VG_CHAR_VOICES = {"p01":{"select":"data:audio/mpeg;base64,SUQzBAAAAAAAIlR
   }
 };
   Object.keys(EXT).forEach(function (pid) {
-    const cur = window.VG_CHAR_VOICES[pid] || {};
+    // Replace every previous p06 (Morikawa) voice, including embedded audio.
+    const cur = pid === "p06" ? {} : (window.VG_CHAR_VOICES[pid] || {});
     const add = EXT[pid];
     Object.keys(add).forEach(function (k) {
       if (k === "ride_units") {
@@ -2565,7 +2577,7 @@ window.VG_CHAR_VOICES = {"p01":{"select":"data:audio/mpeg;base64,SUQzBAAAAAAAIlR
     });
     window.VG_CHAR_VOICES[pid] = cur;
   });
-  window.VG_VOICE_DURATIONS = {"p01_standup": 1.85, "p01_win": 4.3, "p02_standup": 2.83, "p02_win": 2.06, "p03_standup": 1.37, "p03_win": 2.16, "p04_standup": 2.71, "p04_win": 4.01, "p06_standup": 2.74, "p06_ride": 2.76, "p06_win": 2.88, "p06_lose": 2.21, "p07_standup": 3.17, "p07_win": 4.22, "p08_standup": 2.02, "p08_win": 2.09, "p09_select": 4.97, "p09_standup": 5.54, "p09_ride": 3.17, "p09_win": 4.44, "p10_select": 4.66, "p10_standup": 2.62, "p10_ride": 5.09, "p10_win": 3.65, "p11_select": 1.37, "p11_standup": 4.06, "p11_ride": 4.06, "p11_ride_seifried": 4.97, "p11_attack": 1.75, "p11_trigger_draw": 1.85, "p11_trigger_heal": 1.78, "p11_win": 2.3, "p12_select": 7.49, "p12_standup": 3.05, "p12_ride": 4.46, "p12_ride_pbd": 4.46, "p12_win": 5.66, "p13_select": 1.85, "p13_standup": 2.35, "p13_ride": 1.51, "p13_win": 3.05, "p14_select": 1.39, "p14_standup": 2.28, "p14_ride": 3.0, "p14_attack": 1.46, "p14_trigger_critical": 1.97, "p14_trigger_draw": 1.78, "p14_trigger_stand": 1.73, "p14_trigger_heal": 1.75, "p14_win": 2.86, "p14_lose": 2.71, "p15_select": 2.66, "p15_standup": 1.75, "p15_ride": 1.85, "p15_win": 1.85, "p16_select": 4.46, "p16_standup": 2.4, "p16_ride": 3.36, "p16_win": 3.65, "p17_select": 4.51, "p17_standup": 4.7, "p17_ride": 4.73, "p17_win": 3.53, "p18_select": 2.14, "p18_standup": 2.35, "p18_ride": 2.35, "p18_trigger_critical": 2.35, "p18_trigger_heal": 1.56, "p18_win": 2.35, "p19_select": 2.06, "p19_standup": 2.86, "p19_ride": 2.66, "p19_attack": 3.17, "p19_win": 2.76};
+  window.VG_VOICE_DURATIONS = {"p01_standup": 1.85, "p01_win": 4.3, "p02_standup": 2.83, "p02_win": 2.06, "p03_standup": 1.37, "p03_win": 2.16, "p04_standup": 2.71, "p04_win": 4.01, "p06_standup": 3.05, "p06_ride": 4.22, "p06_win": 2.14, "p06_lose": 2.28, "p07_standup": 3.17, "p07_win": 4.22, "p08_standup": 2.02, "p08_win": 2.09, "p09_select": 4.97, "p09_standup": 5.54, "p09_ride": 3.17, "p09_win": 4.44, "p10_select": 4.66, "p10_standup": 2.62, "p10_ride": 5.09, "p10_win": 3.65, "p11_select": 1.37, "p11_standup": 4.06, "p11_ride": 4.06, "p11_ride_seifried": 4.97, "p11_attack": 1.75, "p11_trigger_draw": 1.85, "p11_trigger_heal": 1.78, "p11_win": 2.3, "p12_select": 7.49, "p12_standup": 3.05, "p12_ride": 4.46, "p12_ride_pbd": 4.46, "p12_win": 5.66, "p13_select": 1.85, "p13_standup": 2.35, "p13_ride": 1.51, "p13_win": 3.05, "p14_select": 1.39, "p14_standup": 2.28, "p14_ride": 3.0, "p14_attack": 1.46, "p14_trigger_critical": 1.97, "p14_trigger_draw": 1.78, "p14_trigger_stand": 1.73, "p14_trigger_heal": 1.75, "p14_win": 2.86, "p14_lose": 2.71, "p15_select": 2.66, "p15_standup": 1.75, "p15_ride": 1.85, "p15_win": 1.85, "p16_select": 4.46, "p16_standup": 2.4, "p16_ride": 3.36, "p16_win": 3.65, "p17_select": 4.51, "p17_standup": 4.7, "p17_ride": 4.73, "p17_win": 3.53, "p18_select": 2.14, "p18_standup": 2.35, "p18_ride": 2.35, "p18_trigger_critical": 2.35, "p18_trigger_heal": 1.56, "p18_win": 2.35, "p19_select": 2.06, "p19_standup": 2.86, "p19_ride": 2.66, "p19_attack": 3.17, "p19_win": 2.76, "p06_select": 1.32, "p06_mitsusada_select": 1.32, "p06_mitsusada_standup": 3.05, "p06_mitsusada_ride": 4.22, "p06_attack": 3.0, "p06_mitsusada_attack": 3.0, "p06_mitsusada_win": 2.14, "p06_mitsusada_lose": 2.28};
 })();
 
 
@@ -4387,174 +4399,103 @@ window.VG_DEFAULT_DECKS = [
     "lore": true
   },
   {
-    "id": "deck-morikawa",
-    "name": "Morikawa: Kagero",
-    "clan": "Kagero",
-    "starterId": "TD02/012",
-    "aceId": "BT01/004",
+    "id": "deck-mitsusada",
+    "name": "Mitsusada: Enigman Storm & Daiyusha",
+    "clan": "Dimension Police",
+    "starterId": "BT04/031",
+    "aceId": "BT03/020",
     "unlockedByDefault": true,
     "price": 0,
     "fighter": "p06",
-    "source": "Katsumi Morikawa/Data Main Deck, Kagero assortment.",
-    "description": "Katsumi Morikawa/Data Main Deck, Kagero assortment.",
+    "source": "Kenji Mitsusada/Data First Season Dimension Police deck, centered around Enigman Storm and Super Dimensional Robo, Daiyusha.",
+    "description": "Kenji Mitsusada's Season 1 Dimension Police deck, with Enigman Storm and Super Dimensional Robo, Daiyusha gaining Criticals as other units raise their power.",
+    "lore": true,
     "cards": [
       [
-        "BT01/004",
-        1
-      ],
-      [
-        "BT01/020",
-        1
-      ],
-      [
-        "BT01/033",
-        2
-      ],
-      [
-        "BT01/035",
-        2
-      ],
-      [
-        "BT01/036",
-        1
-      ],
-      [
-        "BT01/037",
-        2
-      ],
-      [
-        "BT01/039",
-        1
-      ],
-      [
-        "TD02/003",
-        2
-      ],
-      [
-        "BT01/002",
-        1
-      ],
-      [
-        "BT01/022",
-        4
-      ],
-      [
-        "TD02/005",
-        4
-      ],
-      [
-        "BT01/015",
-        4
-      ],
-      [
-        "BT01/048",
-        4
-      ],
-      [
-        "BT02/061",
-        4
-      ],
-      [
-        "BT01/024",
-        4
-      ],
-      [
-        "BT01/051",
-        4
-      ],
-      [
-        "BT02/064",
-        4
-      ],
-      [
-        "BT03/076",
-        4
-      ],
-      [
-        "TD02/012",
-        1
-      ]
-    ],
-    "lore": true
-  },
-  {
-    "id": "deck-morikawa-gold",
-    "name": "Morikawa: Golden Mechanical Soldier",
-    "clan": "Nova Grappler",
-    "starterId": "BT01/032",
-    "aceId": "TD03/001",
-    "unlockedByDefault": true,
-    "price": 0,
-    "fighter": "p06",
-    "source": "Katsumi Morikawa/Data Constructed Deck, Golden Mechanical Soldier used in Episode 51.",
-    "description": "Katsumi Morikawa/Data Constructed Deck, Golden Mechanical Soldier used in Episode 51.",
-    "cards": [
-      [
-        "BT01/008",
-        2
-      ],
-      [
-        "BT01/028",
-        4
-      ],
-      [
-        "TD03/001",
-        1
-      ],
-      [
-        "TD03/002",
-        2
-      ],
-      [
-        "BT01/030",
-        4
-      ],
-      [
-        "BT02/071",
-        4
-      ],
-      [
-        "TD03/005",
-        2
-      ],
-      [
-        "BT01/031",
+        "BT03/020",
         3
       ],
       [
-        "BT01/060",
-        4
+        "BT04/004",
+        2
       ],
       [
-        "BT01/061",
-        4
+        "BT04/054",
+        2
       ],
       [
-        "TD03/008",
-        4
+        "BT03/078",
+        3
       ],
       [
-        "BT01/032",
+        "BT04/028",
+        3
+      ],
+      [
+        "BT04/012",
+        2
+      ],
+      [
+        "BT04/013",
+        2
+      ],
+      [
+        "BT04/029",
         1
       ],
       [
-        "BT01/063",
-        4
-      ],
-      [
-        "BT01/065",
-        4
-      ],
-      [
-        "BT03/077",
-        4
-      ],
-      [
-        "BT04/079",
+        "BT03/079",
         3
+      ],
+      [
+        "BT04/014",
+        3
+      ],
+      [
+        "BT04/057",
+        2
+      ],
+      [
+        "BT04/056",
+        2
+      ],
+      [
+        "BT04/015",
+        2
+      ],
+      [
+        "BT04/030",
+        1
+      ],
+      [
+        "BT04/031",
+        1
+      ],
+      [
+        "BT03/080",
+        2
+      ],
+      [
+        "BT04/058",
+        4
+      ],
+      [
+        "BT04/059",
+        4
+      ],
+      [
+        "BT04/060",
+        3
+      ],
+      [
+        "BT05/077",
+        3
+      ],
+      [
+        "BT04/061",
+        2
       ]
-    ],
-    "lore": true
+    ]
   },
   {
     "id": "deck-mai",
@@ -5802,97 +5743,6 @@ window.VG_DEFAULT_DECKS = [
     "lore": true
   },
   {
-    "id": "deck-morikawa-nubatama",
-    "name": "Morikawa: Ninja Master M",
-    "clan": "Nubatama",
-    "starterId": "BT01/070",
-    "aceId": "BT01/035",
-    "unlockedByDefault": true,
-    "price": 0,
-    "fighter": "p06",
-    "source": "Katsumi Morikawa/Data Nubatama Deck, used while disguised as Ninja Master M in the second Card Capital Shop Tournament.",
-    "description": "Morikawa's Season 1 disguise deck. Nubatama core mixed with the Grade 3 assortment listed on the wiki.",
-    "cards": [
-      [
-        "BT01/013",
-        2
-      ],
-      [
-        "BT01/020",
-        2
-      ],
-      [
-        "BT01/033",
-        2
-      ],
-      [
-        "BT01/035",
-        2
-      ],
-      [
-        "BT01/037",
-        3
-      ],
-      [
-        "BT03/001",
-        2
-      ],
-      [
-        "BT03/002",
-        2
-      ],
-      [
-        "BT03/003",
-        2
-      ],
-      [
-        "BT03/020",
-        2
-      ],
-      [
-        "BT03/026",
-        2
-      ],
-      [
-        "BT03/032",
-        3
-      ],
-      [
-        "TD01/001",
-        1
-      ],
-      [
-        "BT01/068",
-        4
-      ],
-      [
-        "BT01/069",
-        4
-      ],
-      [
-        "BT01/024",
-        4
-      ],
-      [
-        "BT01/051",
-        4
-      ],
-      [
-        "BT01/070",
-        1
-      ],
-      [
-        "BT02/064",
-        4
-      ],
-      [
-        "BT03/076",
-        4
-      ]
-    ],
-    "lore": true
-  },
-  {
     "id": "td01",
     "name": "TD01: Blaster Blade",
     "clan": "Royal Paladin",
@@ -6194,6 +6044,274 @@ window.VG_DEFAULT_DECKS = [
   }
 ];
 
+window.VG_ARCHIVED_DECKS = [
+  {
+    "id": "deck-morikawa",
+    "name": "Morikawa: Kagero",
+    "clan": "Kagero",
+    "starterId": "TD02/012",
+    "aceId": "BT01/004",
+    "unlockedByDefault": true,
+    "price": 0,
+    "fighter": "morikawa",
+    "source": "Katsumi Morikawa/Data Main Deck, Kagero assortment.",
+    "description": "Katsumi Morikawa/Data Main Deck, Kagero assortment.",
+    "cards": [
+      [
+        "BT01/004",
+        1
+      ],
+      [
+        "BT01/020",
+        1
+      ],
+      [
+        "BT01/033",
+        2
+      ],
+      [
+        "BT01/035",
+        2
+      ],
+      [
+        "BT01/036",
+        1
+      ],
+      [
+        "BT01/037",
+        2
+      ],
+      [
+        "BT01/039",
+        1
+      ],
+      [
+        "TD02/003",
+        2
+      ],
+      [
+        "BT01/002",
+        1
+      ],
+      [
+        "BT01/022",
+        4
+      ],
+      [
+        "TD02/005",
+        4
+      ],
+      [
+        "BT01/015",
+        4
+      ],
+      [
+        "BT01/048",
+        4
+      ],
+      [
+        "BT02/061",
+        4
+      ],
+      [
+        "BT01/024",
+        4
+      ],
+      [
+        "BT01/051",
+        4
+      ],
+      [
+        "BT02/064",
+        4
+      ],
+      [
+        "BT03/076",
+        4
+      ],
+      [
+        "TD02/012",
+        1
+      ]
+    ],
+    "lore": true,
+    "archived": true
+  },
+  {
+    "id": "deck-morikawa-gold",
+    "name": "Morikawa: Golden Mechanical Soldier",
+    "clan": "Nova Grappler",
+    "starterId": "BT01/032",
+    "aceId": "TD03/001",
+    "unlockedByDefault": true,
+    "price": 0,
+    "fighter": "morikawa",
+    "source": "Katsumi Morikawa/Data Constructed Deck, Golden Mechanical Soldier used in Episode 51.",
+    "description": "Katsumi Morikawa/Data Constructed Deck, Golden Mechanical Soldier used in Episode 51.",
+    "cards": [
+      [
+        "BT01/008",
+        2
+      ],
+      [
+        "BT01/028",
+        4
+      ],
+      [
+        "TD03/001",
+        1
+      ],
+      [
+        "TD03/002",
+        2
+      ],
+      [
+        "BT01/030",
+        4
+      ],
+      [
+        "BT02/071",
+        4
+      ],
+      [
+        "TD03/005",
+        2
+      ],
+      [
+        "BT01/031",
+        3
+      ],
+      [
+        "BT01/060",
+        4
+      ],
+      [
+        "BT01/061",
+        4
+      ],
+      [
+        "TD03/008",
+        4
+      ],
+      [
+        "BT01/032",
+        1
+      ],
+      [
+        "BT01/063",
+        4
+      ],
+      [
+        "BT01/065",
+        4
+      ],
+      [
+        "BT03/077",
+        4
+      ],
+      [
+        "BT04/079",
+        3
+      ]
+    ],
+    "lore": true,
+    "archived": true
+  },
+  {
+    "id": "deck-morikawa-nubatama",
+    "name": "Morikawa: Ninja Master M",
+    "clan": "Nubatama",
+    "starterId": "BT01/070",
+    "aceId": "BT01/035",
+    "unlockedByDefault": true,
+    "price": 0,
+    "fighter": "morikawa",
+    "source": "Katsumi Morikawa/Data Nubatama Deck, used while disguised as Ninja Master M in the second Card Capital Shop Tournament.",
+    "description": "Morikawa's Season 1 disguise deck. Nubatama core mixed with the Grade 3 assortment listed on the wiki.",
+    "cards": [
+      [
+        "BT01/013",
+        2
+      ],
+      [
+        "BT01/020",
+        2
+      ],
+      [
+        "BT01/033",
+        2
+      ],
+      [
+        "BT01/035",
+        2
+      ],
+      [
+        "BT01/037",
+        3
+      ],
+      [
+        "BT03/001",
+        2
+      ],
+      [
+        "BT03/002",
+        2
+      ],
+      [
+        "BT03/003",
+        2
+      ],
+      [
+        "BT03/020",
+        2
+      ],
+      [
+        "BT03/026",
+        2
+      ],
+      [
+        "BT03/032",
+        3
+      ],
+      [
+        "TD01/001",
+        1
+      ],
+      [
+        "BT01/068",
+        4
+      ],
+      [
+        "BT01/069",
+        4
+      ],
+      [
+        "BT01/024",
+        4
+      ],
+      [
+        "BT01/051",
+        4
+      ],
+      [
+        "BT01/070",
+        1
+      ],
+      [
+        "BT02/064",
+        4
+      ],
+      [
+        "BT03/076",
+        4
+      ]
+    ],
+    "lore": true,
+    "archived": true
+  }
+];
+window.VG_ARCHIVED_FIGHTER_DECKS = { morikawa: ["deck-morikawa", "deck-morikawa-gold", "deck-morikawa-nubatama"] };
+
 window.VG_DEFAULT_SLEEVES = [
   { id: "standard", name: "Vanguard Standard", price: 0, unlockedByDefault: true, accent: "#22d3ee", bg1: "#020617", bg2: "#0b1a2e", emblem: "V", builtin: "standard" },
   { id: "classic", name: "Cray Classic", price: 0, unlockedByDefault: true, accent: "#3b82f6", bg1: "#0f172a", bg2: "#1e3a8a", emblem: "V" },
@@ -6210,16 +6328,16 @@ window.VG_DEFAULT_SETS = [
     description: "Prove your fundamentals at the local card shop to unlock the Regional Circuit.",
     opponents: [
       {
-        id: "opp-katsumi",
-        name: "Katsumi Morikawa",
-        title: "Self-Proclaimed Ace",
-        deckId: "deck-morikawa",
+        id: "opp-mitsusada",
+        name: "Kenji Mitsusada",
+        title: "Emperor of Team Caesar",
+        deckId: "deck-mitsusada",
         aiLevel: 1,
-        bio: "Loud, confident, and obsessed with Grade 3 units. A great first test of guarding and trigger timing at Card Capital.",
-        quote: "Stand up, my Vanguard! Witness the ultimate knight formation!",
-        trophyName: "Card Capital Rookie Emblem",
-        trophyDesc: "Awarded for defeating Katsumi Morikawa in Set 1. A non-playable collector's trophy card.",
-        accent: "#3b82f6"
+        bio: "The leader of Team Caesar, known as Koutei. His Dimension Police deck powers up Enigman Storm and Super Dimensional Robo, Daiyusha to unleash powerful Critical attacks.",
+        quote: "Stand up, Vanguard! Show me your strength!",
+        trophyName: "Emperor's Emblem: Daiyusha",
+        trophyDesc: "Awarded for defeating Kenji Mitsusada in Set 1. A non-playable collector's trophy card.",
+        accent: "#dc2626"
       },
       {
         id: "opp-yuta",
@@ -6394,6 +6512,22 @@ window.VG_DEFAULT_SETS = [
       }
     ]
   }
+];
+
+// Preserved for when Morikawa gets his own portrait.
+window.VG_ARCHIVED_OPPONENTS = [
+      {
+        id: "opp-katsumi",
+        name: "Katsumi Morikawa",
+        title: "Self-Proclaimed Ace",
+        deckId: "deck-morikawa",
+        aiLevel: 1,
+        bio: "Loud, confident, and obsessed with Grade 3 units. A great first test of guarding and trigger timing at Card Capital.",
+        quote: "Stand up, my Vanguard! Witness the ultimate knight formation!",
+        trophyName: "Card Capital Rookie Emblem",
+        trophyDesc: "Awarded for defeating Katsumi Morikawa in Set 1. A non-playable collector's trophy card.",
+        accent: "#3b82f6"
+      }
 ];
 
 
@@ -6767,6 +6901,7 @@ window.VG_DEFAULT_SETS = [
         if (typeof v === "string") await setMedia(k, v);
       }
     }
+    migrateMitsusada();
     migrateStandardSleeve();
     mergeNewDefaultDecks();
     unlockAllDecks();
@@ -6847,7 +6982,53 @@ window.VG_DEFAULT_SETS = [
     }
     if (changed) { try { localStorage.setItem(EDITOR_KEY, JSON.stringify(editor)); } catch (e) {} }
   }
+  // The first mission slot previously misidentified Kenji Mitsusada as Katsumi Morikawa.
+  // Move saved missions and progress to Mitsusada; Morikawa's decks remain archived.
+  function migrateMitsusada() {
+    let editorChanged = false, saveChanged = false;
+    const archivedDecks = new Set((window.VG_ARCHIVED_DECKS || []).map(d => d.id));
+    if (Array.isArray(editor.decks)) {
+      const before = editor.decks.length;
+      editor.decks = editor.decks.filter(d => !(d && archivedDecks.has(d.id)));
+      if (editor.decks.length !== before) editorChanged = true;
+    }
+    let replacement = null;
+    for (const set of (window.VG_DEFAULT_SETS || [])) {
+      for (const o of (set.opponents || [])) if (o.id === "opp-mitsusada") replacement = o;
+    }
+    if (replacement && Array.isArray(editor.sets)) {
+      let hasNew = editor.sets.some(set => (set.opponents || []).some(o => o && o.id === "opp-mitsusada"));
+      for (const set of editor.sets) {
+        if (!Array.isArray(set.opponents)) continue;
+        const next = [];
+        for (const o of set.opponents) {
+          const isOld = o && (o.id === "opp-katsumi" || /^(katsumi[ ]*morikawa|morikawa[ ]*katsumi)$/i.test(String(o.name || "").trim()));
+          if (!isOld) { next.push(o); continue; }
+          editorChanged = true;
+          if (!hasNew) { next.push(deepClone(replacement)); hasNew = true; }
+        }
+        set.opponents = next;
+      }
+    }
+    if (save.defeated && save.defeated["opp-katsumi"]) {
+      if (!save.defeated["opp-mitsusada"]) save.defeated["opp-mitsusada"] = save.defeated["opp-katsumi"];
+      delete save.defeated["opp-katsumi"];
+      saveChanged = true;
+    }
+    if (Array.isArray(save.unlockedDecks)) {
+      const before = save.unlockedDecks.length;
+      save.unlockedDecks = save.unlockedDecks.filter(id => !archivedDecks.has(id));
+      if (before !== save.unlockedDecks.length) saveChanged = true;
+    }
+    if (archivedDecks.has(save.selectedDeck)) {
+      save.selectedDeck = save.selectedFighter === "p06" ? "deck-mitsusada" : "deck-aichi";
+      saveChanged = true;
+    }
+    if (editorChanged) { try { localStorage.setItem(EDITOR_KEY, JSON.stringify(editor)); } catch (e) {} }
+    if (saveChanged) persistSave();
+  }
   loadLocal();
+  migrateMitsusada();
   migrateStandardSleeve();
   mergeNewDefaultDecks();
   unlockAllDecks();
@@ -12176,42 +12357,115 @@ window.VG_DEFAULT_SETS = [
   });
 
 
-  document.addEventListener("click", (e) => {
-    if (screen !== "battle" || !game || !e.target.closest) return;
-    if (Date.now() < suppressClickUntil) return;
-    if (e.target.closest("#card-info-drawer") || e.target.closest("#card-info-backdrop") || e.target.closest("#card-picker-modal") || e.target.closest(".info-overlay")) return;
-    // Do not hijack prompt selection clicks or active opponent attack target clicks
-    const pr = game.prompt;
-    if (pr && (pr.type === "pickCard" || pr.type === "chooseOppRG" || pr.type === "chooseOwnUnit" || pr.type === "chooseHandDiscard")) return;
-    if (!isPhoneLayout() && !cardInfoOpen) return;
-    // If attacker is already selected in Battle Phase and user taps opponent target, let the attack happen directly!
-    if (selectedAtkSlot && e.target.closest('[data-pick-def]')) return;
-    // Let explicit ACT pill or button clicks work directly if tapped directly on the pill
-    if (e.target.closest(".act-pill")) return;
-    const cardEl = e.target.closest("[data-card-id]");
-    if (!cardEl) return;
-    const id = cardEl.getAttribute("data-card-id");
-    if (!id) return;
-    const handWrap = cardEl.closest(".hand-wrap[data-hand-uid]");
-    const circle = cardEl.closest(".magic-circle[data-slot]");
-    if (handWrap) {
-      inspectedCard = { id, zone: "hand", uid: handWrap.getAttribute("data-hand-uid") };
-    } else if (circle) {
-      const slot = circle.getAttribute("data-slot");
-      const side = circle.getAttribute("data-side");
-      const viewIdx = getViewPlayerIdx();
-      const pl = game.players[side === "player" ? viewIdx : (1 - viewIdx)];
-      const pow = pl && pl.circles[slot] ? E.getEffectivePower(pl, slot) : undefined;
-      const crit = pl && pl.circles[slot] ? E.getEffectiveCrit(pl, slot) : undefined;
-      inspectedCard = { id, zone: "field", slot, side, pow, crit };
-    } else {
-      inspectedCard = { id, zone: "other" };
+  // Phone/touch: a normal tap keeps the card's original game action.
+  // Holding a hand or field card for 450 ms opens Card Details.
+  let cardHold = null;
+  let holdConsumed = false;
+  let holdConsumedAt = 0;
+
+  function cancelCardHold() {
+    if (cardHold && cardHold.timer) clearTimeout(cardHold.timer);
+    cardHold = null;
+  }
+
+  function heldCardTarget(t) {
+    if (!t || !t.closest || screen !== "battle" || !game || passPlayCurtainFor !== null) return null;
+    if (t.closest("#card-info-drawer, #card-info-backdrop, #card-picker-modal, .info-overlay, .act-pill")) return null;
+    const handWrap = t.closest(".hand-wrap[data-hand-uid]");
+    const circle = t.closest(".magic-circle[data-slot]");
+    const guard = t.closest(".guardian-oval [data-card-id], [data-card-id]");
+    if (!handWrap && !circle && guard && guard.closest(".guardian-oval")) {
+      return { id: guard.getAttribute("data-card-id"), zone: "guardian" };
     }
-    cardInfoOpen = true;
-    e.preventDefault();
-    e.stopPropagation();
-    render();
+    const container = handWrap || circle;
+    if (!container) return null;
+    const cardEl = t.closest("[data-card-id]") || container.querySelector("[data-card-id]");
+    if (!cardEl) return null;
+    const id = cardEl.getAttribute("data-card-id");
+    if (!id) return null;
+    if (handWrap) return { id, zone: "hand", uid: handWrap.getAttribute("data-hand-uid") };
+    const slot = circle.getAttribute("data-slot");
+    const side = circle.getAttribute("data-side");
+    const viewIdx = getViewPlayerIdx();
+    const pl = game.players[side === "player" ? viewIdx : (1 - viewIdx)];
+    const unit = pl && pl.circles[slot];
+    return {
+      id, zone: "field", slot, side,
+      pow: unit ? E.getEffectivePower(pl, slot) : undefined,
+      crit: unit ? E.getEffectiveCrit(pl, slot) : undefined
+    };
+  }
+
+  window.addEventListener("pointerdown", (e) => {
+    holdConsumed = false;
+    cancelCardHold();
+    if (!e.isPrimary && e.pointerType !== "mouse") return;
+    if (e.pointerType === "mouse" && (e.button !== 0 || !isPhoneLayout())) return;
+    if (e.pointerType !== "touch" && e.pointerType !== "pen" && e.pointerType !== "mouse") return;
+    if (!isPhoneLayout() && e.pointerType !== "touch") return;
+    const info = heldCardTarget(e.target);
+    if (!info) return;
+    const heldGame = game;
+    cardHold = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, timer: 0 };
+    cardHold.timer = setTimeout(() => {
+      cardHold = null;
+      if (screen !== "battle" || game !== heldGame) return;
+      if (dragState && dragState.dragging) return;
+      // Cancel any pending drag so releasing the hold cannot move or play the card.
+      endDragVisual();
+      dragState = null;
+      holdConsumed = true;
+      holdConsumedAt = Date.now();
+      const selection = window.getSelection && window.getSelection();
+      if (selection && selection.removeAllRanges) selection.removeAllRanges();
+      inspectedCard = info;
+      cardInfoOpen = true;
+      render();
+      if (typeof navigator.vibrate === "function") {
+        try { navigator.vibrate(25); } catch (err) {}
+      }
+    }, 450);
   }, true);
+
+  window.addEventListener("pointermove", (e) => {
+    if (!cardHold || e.pointerId !== cardHold.pointerId) return;
+    if (Math.hypot(e.clientX - cardHold.x, e.clientY - cardHold.y) >= DRAG_THRESHOLD) cancelCardHold();
+  }, true);
+  window.addEventListener("pointerup", (e) => {
+    if (cardHold && e.pointerId === cardHold.pointerId) cancelCardHold();
+    if (holdConsumed) holdConsumedAt = Date.now();
+  }, true);
+  window.addEventListener("pointercancel", (e) => {
+    if (cardHold && e.pointerId === cardHold.pointerId) cancelCardHold();
+    if (holdConsumed) holdConsumedAt = Date.now();
+  }, true);
+
+  window.addEventListener("click", (e) => {
+    if (!holdConsumed) return;
+    holdConsumed = false;
+    if (Date.now() - holdConsumedAt < 1000) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
+  }, true);
+
+  function preventCardBrowserMenu(e) {
+    if (cardHold || (holdConsumed && Date.now() - holdConsumedAt < 1000) ||
+        (isPhoneLayout() && heldCardTarget(e.target))) {
+      e.preventDefault();
+    }
+  }
+  window.addEventListener("contextmenu", preventCardBrowserMenu, true);
+  window.addEventListener("selectstart", preventCardBrowserMenu, true);
+  window.addEventListener("dragstart", (e) => {
+    if (heldCardTarget(e.target)) e.preventDefault();
+  }, true);
+  window.addEventListener("touchend", (e) => {
+    if (holdConsumed && e.cancelable) e.preventDefault();
+  }, { capture: true, passive: false });
+  window.addEventListener("touchmove", (e) => {
+    if (holdConsumed && e.cancelable) e.preventDefault();
+  }, { capture: true, passive: false });
 
   document.addEventListener("click", async (e) => {
     const t = e.target;
@@ -12662,7 +12916,7 @@ window.VG_DEFAULT_SETS = [
   ];
   const FG_NAMES = {
     p01: ["AICHI", "SENDOU"], p02: ["EMI", "SENDOU"], p03: ["GOUKI", "DAIMONJI"], p04: ["TOSHIKI", "KAI"],
-    p05: ["KAMUI", "KATSURAGI"], p06: ["KATSUMI", "MORIKAWA"], p07: ["MAI", "TOBITA"], p08: ["MISAKI", "TOKURA"],
+    p05: ["KAMUI", "KATSURAGI"], p06: ["KENJI", "MITSUSADA"], p07: ["MAI", "TOBITA"], p08: ["MISAKI", "TOKURA"],
     p09: ["ASAKA", "NARUMI"], p10: ["TETSU", "SHINJOU"], p11: ["KYOU", "YAHAGI"], p12: ["REN", "SUZUGAMORI"],
     p13: ["YUTA", "IZAKI"], p14: ["SHIN", "NITTA"], p15: ["MARK", "WHITING"], p16: ["TAISHI", "MIWA"],
     p17: ["KOURIN", "TATSUNAGI"], p18: ["YURI", "USUI"], p19: ["DARK", "AICHI"]
@@ -12677,7 +12931,7 @@ window.VG_DEFAULT_SETS = [
     p03: ["deck-gouki"],
     p04: ["deck-kai", "deck-kai-overlord-end", "deck-kai-blaster"],
     p05: ["deck-kamui"],
-    p06: ["deck-morikawa", "deck-morikawa-gold", "deck-morikawa-nubatama"],
+    p06: ["deck-mitsusada"],
     p07: ["deck-mai"],
     p08: ["deck-misaki"],
     p09: ["deck-asaka"],
@@ -12771,10 +13025,11 @@ window.VG_DEFAULT_SETS = [
       if (k === "start" && v.standup) continue;
       if (typeof v[k] === "string" && v[k]) n++;
     }
-    return n ? "🔊 VANGUARD ZERO VOICE · " + n + " LINE" + (n === 1 ? "" : "S") : "🔇 NO VOICE LINES";
+    return n ? "🔊 " + (id === "p06" ? "SEASON 1 ANIME VOICE" : "VANGUARD ZERO VOICE") + " · " + n + " LINE" + (n === 1 ? "" : "S") : "🔇 NO VOICE LINES";
   }
   function deckLabel(d) {
     if (!d) return "";
+    if (d.id === "deck-mitsusada") return "DECK · DAIYUSHA & ENIGMAN";
     const code = String(d.id || "").toUpperCase();
     let nm = String(d.name || "").replace(/\s*trial deck\s*/i, " ").trim();
     if (code.indexOf("DECK-") === 0) return "DECK · " + nm.toUpperCase();
@@ -13003,7 +13258,7 @@ window.VG_DEFAULT_SETS = [
       // CPU / P2 characters use their own signature deck when they have one.
       const sig = fgFighterDeck(fighters[1]);
       if (sig) opts.p1Deck = sig;
-      // Fix Free Play / Pass & Play CPU display name so it matches the chosen P2 fighter (not hardcoded Morikawa)
+      // Fix Free Play / Pass & Play CPU display name so it matches the chosen P2 fighter
       if ((mode === "free" || mode === "passplay") && fighters[1]) {
         const p2f = fgById(fighters[1]);
         if (p2f) {
